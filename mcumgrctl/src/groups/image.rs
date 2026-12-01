@@ -109,7 +109,7 @@ pub fn run(
 
             with_progress_bar(
                 multiprogress,
-                !args.quiet,
+                &args,
                 source_filename.as_deref(),
                 |progress| client.image_upload(&data, image_id, checksum, upgrade_only, progress),
             )?;

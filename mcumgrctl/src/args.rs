@@ -37,6 +37,10 @@ pub struct CommonArgs {
     #[arg(short, long, global = true)]
     pub quiet: bool,
 
+    /// Print transfer progress as `progress: <current> <total>` lines to stderr instead of a progress bar
+    #[arg(long, global = true)]
+    pub progress_lines: bool,
+
     /// Increase the verbosity of some commands
     #[arg(long, global = true)]
     pub verbose: bool,

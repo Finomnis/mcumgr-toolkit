@@ -1,12 +1,22 @@
 use indicatif::{MultiProgress, ProgressBar, ProgressFinish, ProgressStyle};
 
+use crate::args::CommonArgs;
+
 pub fn with_progress_bar<T>(
     multiprogress: &MultiProgress,
-    show: bool,
+    args: &CommonArgs,
     message: Option<&str>,
     action: impl FnOnce(Option<&mut dyn FnMut(u64, u64) -> bool>) -> T,
 ) -> T {
-    if show {
+    if args.progress_lines && !args.quiet {
+        let mut callback = |current: u64, total: u64| {
+            eprintln!("progress: {current} {total}");
+            true
+        };
+        return action(Some(&mut callback));
+    }
+
+    if !args.quiet {
         let mut progress = None;
 
         let mut callback = |current, total| {
