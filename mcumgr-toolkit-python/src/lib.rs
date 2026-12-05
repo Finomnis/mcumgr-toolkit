@@ -1031,7 +1031,7 @@ impl MCUmgrClient {
     ///
     /// ### Note
     ///
-    /// The `data` field _must_ be a `bytes` or `bytearray` instance.
+    /// The `data` field _must_ be a `bytes` instance of length 1.
     /// Simplest is `b'0'`.
     ///
     /// ### Arguments
