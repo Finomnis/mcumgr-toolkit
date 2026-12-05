@@ -3,10 +3,11 @@
 
 use either::Either;
 use miette::IntoDiagnostic;
-use pyo3::exceptions::PyRuntimeError;
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::types::PyDateTime;
 use pyo3::{prelude::*, types::PyBytes};
 use pyo3_stub_gen::{derive::*, *};
+use pythonize::depythonize;
 
 use std::collections::HashMap;
 use std::str::FromStr;
@@ -1017,6 +1018,59 @@ impl MCUmgrClient {
             .raw_command(&command)
             .map_err(err_to_pyerr)?;
         RawPyAnyCommand::convert_result(py, result)
+    }
+
+    /// Computes how many bytes the `data` field of a raw command may contain.
+    ///
+    /// `request` must contain a `data` field with exactly one byte.
+    /// The algorithm will then compute the largest possible size
+    /// for this field that would fit in the current SMP frame size.
+    ///
+    /// This can be used to implement custom commands that behave
+    /// similar to [`fs_file_upload`](Self::fs_file_upload).
+    ///
+    /// ### Note
+    ///
+    /// The `data` field _must_ be a `bytes` instance of length 1.
+    /// Simplest is `b'0'`.
+    ///
+    /// ### Arguments
+    ///
+    /// * `request`        - The largest possible request, with exactly one byte of `data`.
+    ///
+    pub fn raw_command_max_data_chunk_size<'py>(
+        &self,
+        request: &Bound<'py, PyAny>,
+    ) -> PyResult<usize> {
+        let request: ciborium::Value = depythonize(request)?;
+
+        // Check that 'request' in fact has a 'data' entry of type
+        // 'bytes' and len 1
+        {
+            let ciborium::Value::Map(entries) = &request else {
+                return Err(PyValueError::new_err("`request` must be a dict"));
+            };
+
+            let data = entries
+                .iter()
+                .find(|(key, _)| matches!(key, ciborium::Value::Text(key) if key == "data"))
+                .map(|(_, value)| value)
+                .ok_or_else(|| PyValueError::new_err("`request` must contain a `data` field"))?;
+
+            match data {
+                ciborium::Value::Bytes(bytes) if bytes.len() == 1 => Ok(()),
+                ciborium::Value::Bytes(bytes) => Err(PyValueError::new_err(format!(
+                    "`data` must contain exactly one byte, got {}",
+                    bytes.len()
+                ))),
+                _ => Err(PyValueError::new_err("`data` must be a `bytes` instance")),
+            }?;
+        }
+
+        self.get_client()?
+            .raw_command_max_data_chunk_size(&request)
+            .into_diagnostic()
+            .map_err(err_to_pyerr)
     }
 
     fn __enter__(slf: PyRef<Self>) -> PyResult<PyRef<Self>> {

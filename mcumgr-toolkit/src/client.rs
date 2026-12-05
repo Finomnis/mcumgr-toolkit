@@ -1509,4 +1509,31 @@ impl MCUmgrClient {
     ) -> Result<T::Response, MCUmgrClientError> {
         self.connection.execute_command(command).map_err(Into::into)
     }
+
+    /// Computes how many bytes the `data` field of a raw command may contain.
+    ///
+    /// `request` must contain a `data` field with exactly one byte.
+    /// The algorithm will then compute the largest possible size
+    /// for this field that would fit in the current SMP frame size.
+    ///
+    /// This can be used to implement custom commands that behave
+    /// similar to [`fs_file_upload`](Self::fs_file_upload).
+    ///
+    /// # Note
+    ///
+    /// The `data` field _must_ go through
+    /// [`serialize_bytes`](serde::ser::Serializer::serialize_bytes)
+    /// when serialized.
+    /// See [`serde_bytes`] for more information.
+    ///
+    /// # Arguments
+    ///
+    /// * `request`        - The largest possible request, with exactly one byte of `data`.
+    ///
+    pub fn raw_command_max_data_chunk_size(
+        &self,
+        request: &impl Serialize,
+    ) -> std::io::Result<usize> {
+        commands::max_data_chunk_size(self.usable_frame_size(), request)
+    }
 }
