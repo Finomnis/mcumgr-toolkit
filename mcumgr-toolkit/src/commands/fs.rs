@@ -5,7 +5,6 @@ use serde_repr::Deserialize_repr;
 use strum::Display;
 
 use crate::commands::{
-    CountingWriter, data_too_large_error,
     macros::{impl_deserialize_from_empty_map_and_into_unit, impl_serialize_as_empty_map},
     max_data_chunk_size,
 };

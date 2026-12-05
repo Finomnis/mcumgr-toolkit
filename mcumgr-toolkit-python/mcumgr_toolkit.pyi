@@ -675,6 +675,26 @@ class MCUmgrClient:
         # Returns: {'r': 'Hello!'}
         ```
         """
+    def raw_command_max_data_chunk_size(self, request: typing.Any) -> builtins.int:
+        r"""
+        Computes how much bytes the `data` field of a raw command may contain.
+        
+        `request` must contain a `data` field with exactly one byte.
+        The algorithm will then compute the largest possible size
+        for this field that would fit in the current SMP frame size.
+        
+        This can be used to implement custom commands the behave
+        similar to [`fs_file_upload`](Self::fs_file_upload).
+        
+        ### Note
+        
+        The `data` field _must_ be a `bytes` or `bytearray` instance.
+        Simplest is `b'0'`.
+        
+        ### Arguments
+        
+        * `request`        - The largest possible request, with exactly one byte of `data`.
+        """
     def __enter__(self) -> MCUmgrClient: ...
     def __exit__(self, _exc_type: typing.Any, _exc_value: typing.Any, _traceback: typing.Any) -> builtins.bool:
         r"""

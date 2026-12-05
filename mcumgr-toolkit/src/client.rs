@@ -1520,6 +1520,7 @@ impl MCUmgrClient {
     /// similar to [`fs_file_upload`](Self::fs_file_upload).
     ///
     /// # Note
+    ///
     /// The `data` field _must_ go through
     /// [`serialize_bytes`](serde::ser::Serializer::serialize_bytes)
     /// when serialized.

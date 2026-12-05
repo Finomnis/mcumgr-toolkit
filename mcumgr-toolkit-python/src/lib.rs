@@ -7,6 +7,7 @@ use pyo3::exceptions::PyRuntimeError;
 use pyo3::types::PyDateTime;
 use pyo3::{prelude::*, types::PyBytes};
 use pyo3_stub_gen::{derive::*, *};
+use pythonize::depythonize;
 
 use std::collections::HashMap;
 use std::str::FromStr;
@@ -1017,6 +1018,37 @@ impl MCUmgrClient {
             .raw_command(&command)
             .map_err(err_to_pyerr)?;
         RawPyAnyCommand::convert_result(py, result)
+    }
+
+    /// Computes how much bytes the `data` field of a raw command may contain.
+    ///
+    /// `request` must contain a `data` field with exactly one byte.
+    /// The algorithm will then compute the largest possible size
+    /// for this field that would fit in the current SMP frame size.
+    ///
+    /// This can be used to implement custom commands the behave
+    /// similar to [`fs_file_upload`](Self::fs_file_upload).
+    ///
+    /// ### Note
+    ///
+    /// The `data` field _must_ be a `bytes` or `bytearray` instance.
+    /// Simplest is `b'0'`.
+    ///
+    /// ### Arguments
+    ///
+    /// * `request`        - The largest possible request, with exactly one byte of `data`.
+    ///
+    pub fn raw_command_max_data_chunk_size<'py>(
+        &self,
+        request: &Bound<'py, PyAny>,
+    ) -> PyResult<usize> {
+        let request: ciborium::Value = depythonize(request)
+            .into_diagnostic()
+            .map_err(err_to_pyerr)?;
+        self.get_client()?
+            .raw_command_max_data_chunk_size(&request)
+            .into_diagnostic()
+            .map_err(err_to_pyerr)
     }
 
     fn __enter__(slf: PyRef<Self>) -> PyResult<PyRef<Self>> {
