@@ -1510,7 +1510,7 @@ impl MCUmgrClient {
         self.connection.execute_command(command).map_err(Into::into)
     }
 
-    /// Computes how much bytes the `data` field of a raw command may contain.
+    /// Computes how many bytes the `data` field of a raw command may contain.
     ///
     /// `request` must contain a `data` field with exactly one byte.
     /// The algorithm will then compute the largest possible size
