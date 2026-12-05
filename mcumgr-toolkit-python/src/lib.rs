@@ -3,7 +3,7 @@
 
 use either::Either;
 use miette::IntoDiagnostic;
-use pyo3::exceptions::PyRuntimeError;
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::types::PyDateTime;
 use pyo3::{prelude::*, types::PyBytes};
 use pyo3_stub_gen::{derive::*, *};
@@ -1042,9 +1042,31 @@ impl MCUmgrClient {
         &self,
         request: &Bound<'py, PyAny>,
     ) -> PyResult<usize> {
-        let request: ciborium::Value = depythonize(request)
-            .into_diagnostic()
-            .map_err(err_to_pyerr)?;
+        let request: ciborium::Value = depythonize(request)?;
+
+        // Check that 'request' in fact has a 'data' entry of type
+        // 'bytes' and len 1
+        {
+            let ciborium::Value::Map(entries) = &request else {
+                return Err(PyValueError::new_err("`request` must be a dict"));
+            };
+
+            let data = entries
+                .iter()
+                .find(|(key, _)| matches!(key, ciborium::Value::Text(key) if key == "data"))
+                .map(|(_, value)| value)
+                .ok_or_else(|| PyValueError::new_err("`request` must contain a `data` field"))?;
+
+            match data {
+                ciborium::Value::Bytes(bytes) if bytes.len() == 1 => Ok(()),
+                ciborium::Value::Bytes(bytes) => Err(PyValueError::new_err(format!(
+                    "`data` must contain exactly one byte, got {}",
+                    bytes.len()
+                ))),
+                _ => Err(PyValueError::new_err("`data` must be a `bytes` instance")),
+            }?;
+        }
+
         self.get_client()?
             .raw_command_max_data_chunk_size(&request)
             .into_diagnostic()
