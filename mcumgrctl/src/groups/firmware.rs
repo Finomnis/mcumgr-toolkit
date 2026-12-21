@@ -5,7 +5,7 @@ use mcumgr_toolkit::client::{FirmwareUpdateParams, FirmwareUpdateStep};
 
 use crate::{
     args::CommonArgs, client::Client, errors::CliError, file_read_write::read_input_file,
-    formatting::structured_print, groups::parse_sha256,
+    formatting::structured_print, groups::parse_sha256, progress::print_json_progress,
 };
 
 #[derive(Copy, Clone, Debug, ValueEnum)]
@@ -156,6 +156,16 @@ pub fn run(
 
             if args.quiet {
                 client.firmware_update(firmware, checksum, params, None)
+            } else if args.json_progress {
+                client.firmware_update(
+                    firmware,
+                    checksum,
+                    params,
+                    Some(&mut |step, progress| {
+                        print_json_progress(Some(step.to_string()), progress);
+                        true
+                    }),
+                )
             } else {
                 let mut progress_handler = FirmwareUpgradeProgressHandler::new(multiprogress);
                 client.firmware_update(
