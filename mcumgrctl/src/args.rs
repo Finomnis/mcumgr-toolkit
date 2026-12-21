@@ -45,6 +45,10 @@ pub struct CommonArgs {
     #[arg(long, global = true)]
     pub json: bool,
 
+    /// Print progress messages as JSON lines to stderr instead of a progress bar
+    #[arg(long, global = true)]
+    pub json_progress: bool,
+
     /// Communication timeout (in ms)
     #[arg(short, long, global = true, default_value_t = mcumgr_toolkit::DEFAULT_TIMEOUT_MS)]
     pub timeout: u64,

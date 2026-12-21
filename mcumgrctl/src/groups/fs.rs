@@ -66,7 +66,7 @@ pub fn run(
     match command {
         FsCommand::Download { remote, local } => {
             let mut data = vec![];
-            with_progress_bar(multiprogress, !args.quiet, Some(&remote), |progress| {
+            with_progress_bar(multiprogress, &args, Some(&remote), |progress| {
                 client.fs_file_download(remote.as_str(), &mut data, progress)
             })?;
 
@@ -83,7 +83,7 @@ pub fn run(
                 remote.push_str(&filename);
             }
 
-            with_progress_bar(multiprogress, !args.quiet, Some(&remote), |progress| {
+            with_progress_bar(multiprogress, &args, Some(&remote), |progress| {
                 client.fs_file_upload(remote.as_str(), &*data, data.len() as u64, progress)
             })?;
         }
