@@ -91,6 +91,62 @@ impl std::io::Write for CountingWriter {
     }
 }
 
+/// Computes how large the `data` field of an upload request is allowed to be.
+///
+/// The `data` field in `request` must get serialized via
+/// [`serialize_bytes`](serde::ser::Serializer::serialize_bytes).
+/// See [`serde_bytes`] for more information.
+///
+/// Note that the `data` field in `request` must contain exactly one byte for
+/// this algorithm to work correctly.
+///
+/// # Arguments
+///
+/// * `smp_frame_size` - The max allowed size of an SMP frame.
+/// * `request`        - The largest possible request, with exactly one byte of `data`.
+///
+pub(crate) fn max_data_chunk_size(
+    smp_frame_size: usize,
+    request: &impl Serialize,
+) -> std::io::Result<usize> {
+    const MGMT_HDR_SIZE: usize = 8; // Size of SMP header
+
+    let mut size_counter = CountingWriter::new();
+    ciborium::into_writer(request, &mut size_counter).map_err(|_| data_too_large_error())?;
+
+    let size_with_one_byte = size_counter.bytes_written;
+    let size_without_data = size_with_one_byte - 1;
+
+    let estimated_data_size = smp_frame_size
+        .checked_sub(MGMT_HDR_SIZE)
+        .ok_or_else(data_too_large_error)?
+        .checked_sub(size_without_data)
+        .ok_or_else(data_too_large_error)?;
+
+    let data_length_bytes = if estimated_data_size == 0 {
+        return Err(data_too_large_error());
+    } else if estimated_data_size <= u8::MAX as usize {
+        1
+    } else if estimated_data_size <= u16::MAX as usize {
+        2
+    } else if estimated_data_size <= u32::MAX as usize {
+        4
+    } else {
+        8
+    };
+
+    // Remove data length entry from estimated data size
+    let actual_data_size = estimated_data_size
+        .checked_sub(data_length_bytes as usize)
+        .ok_or_else(data_too_large_error)?;
+
+    if actual_data_size == 0 {
+        return Err(data_too_large_error());
+    }
+
+    Ok(actual_data_size)
+}
+
 impl_mcumgr_command!((read,  MGMT_GROUP_ID_OS, 0): os::Echo<'_> => os::EchoResponse);
 impl_mcumgr_command!((read,  MGMT_GROUP_ID_OS, 2): os::TaskStatistics => os::TaskStatisticsResponse);
 impl_mcumgr_command!((read,  MGMT_GROUP_ID_OS, 3): os::MemoryPoolStatistics => os::MemoryPoolStatisticsResponse);

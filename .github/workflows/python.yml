@@ -26,6 +26,22 @@ jobs:
 
       - run: git diff --exit-code
 
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: sudo apt-get install -y python3-dev libdbus-1-dev
+
+      - name: Install stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      # The default features build an extension module, which can't be linked into a
+      # standalone test binary, so the tests need to be run without them.
+      - name: Run tests
+        run: cargo test -p mcumgr-toolkit-python --no-default-features
+
   macos:
     runs-on: macos-latest
     steps:
@@ -91,7 +107,7 @@ jobs:
           retention-days: 7
 
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Temporary fix for i686 build issue
     strategy:
       fail-fast: false
       matrix:
@@ -146,7 +162,7 @@ jobs:
           manylinux: 2014
           args: --release --out dist -m mcumgr-toolkit-python/Cargo.toml -i python3.10 --features vendored-dbus
 
-      - uses: uraimo/run-on-arch-action@v3.2.1
+      - uses: uraimo/run-on-arch-action@v3.3
         if: matrix.target != 'ppc64'
         name: Install built wheel
         with:
@@ -239,7 +255,7 @@ jobs:
           manylinux: musllinux_1_2
           args: --release --out dist -m mcumgr-toolkit-python/Cargo.toml -i python3.10 --features vendored-dbus
 
-      - uses: uraimo/run-on-arch-action@v3.2.1
+      - uses: uraimo/run-on-arch-action@v3.3
         name: Install built wheel
         with:
           arch: ${{ matrix.platform.arch }}
@@ -267,6 +283,7 @@ jobs:
     needs:
       [
         check_stubs,
+        test,
         macos,
         windows,
         linux,

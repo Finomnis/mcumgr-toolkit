@@ -6,11 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [0.20.1] - xxxx-xx-xx
+## [0.21.2] - xxxx-xx-xx
 
 ### Changes
 
 - CLI: add `--json-progress` to print progress messages as JSON to stdout; requires `--json`
+
+
+## [0.21.1] - 2026-12-05
+
+### Changes
+
+- Rust: add `MCUmgrClient::raw_command_max_data_chunk_size`
+- Python: add `MCUmgrClient::raw_command_max_data_chunk_size`
+
+
+## [0.21.0] - 2026-11-27
+
+### Breaking changes
+
+- Python: replace `serde-pyobject` with `pythonize`
+  - raw commands: `bytes`, sets and dataclasses are now supported
+  - raw commands: arbitrary Python objects (e.g. pydantic models) are no longer accepted;
+    pass a `dict` or dataclass instead
 
 
 ## [0.20.0] - 2026-10-18
@@ -625,6 +643,8 @@ Initial release, not feature complete yet.
 
 Primarily to test release workflow.
 
+[0.21.1]: https://github.com/Finomnis/mcumgr-toolkit/compare/0.21.0...0.21.1
+[0.21.0]: https://github.com/Finomnis/mcumgr-toolkit/compare/0.20.0...0.21.0
 [0.20.0]: https://github.com/Finomnis/mcumgr-toolkit/compare/0.19.3...0.20.0
 [0.19.3]: https://github.com/Finomnis/mcumgr-toolkit/compare/0.19.2...0.19.3
 [0.19.2]: https://github.com/Finomnis/mcumgr-toolkit/compare/0.19.1...0.19.2
