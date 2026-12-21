@@ -45,8 +45,8 @@ pub struct CommonArgs {
     #[arg(long, global = true)]
     pub json: bool,
 
-    /// Print progress messages as JSON lines to stdout instead of a progress bar
-    #[arg(long, global = true, requires = "json")]
+    /// Print progress messages as JSON lines to stderr instead of a progress bar
+    #[arg(long, global = true)]
     pub json_progress: bool,
 
     /// Communication timeout (in ms)
@@ -136,7 +136,7 @@ pub struct App<CustomBackendArgs: clap::Args> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clap::{CommandFactory, error::ErrorKind};
+    use clap::CommandFactory;
 
     #[test]
     fn generates_valid_man_page() {
@@ -149,13 +149,5 @@ mod tests {
     #[test]
     fn check_cli() {
         App::<()>::command().debug_assert();
-    }
-
-    #[test]
-    fn json_progress_requires_json() {
-        let err = App::<()>::try_parse_from(["mcumgrctl", "--json-progress"]).unwrap_err();
-        assert_eq!(err.kind(), ErrorKind::MissingRequiredArgument);
-
-        App::<()>::try_parse_from(["mcumgrctl", "--json", "--json-progress"]).unwrap();
     }
 }

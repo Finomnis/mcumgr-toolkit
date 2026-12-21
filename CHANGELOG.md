@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changes
 
-- CLI: add `--json-progress` to print progress messages as JSON to stdout; requires `--json`
+- CLI: add `--json-progress` to print progress messages as JSON to stderr
 
 
 ## [0.21.1] - 2026-12-05

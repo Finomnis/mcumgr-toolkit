@@ -2,7 +2,7 @@ use indicatif::{MultiProgress, ProgressBar, ProgressFinish, ProgressStyle};
 
 use crate::args::CommonArgs;
 
-/// Prints a progress message as a single line of JSON to stdout
+/// Prints a progress message as a single line of JSON to stderr
 pub fn print_json_progress(step: Option<String>, progress: Option<(u64, u64)>) {
     let mut message = serde_json::json!({ "type": "progress" });
     if let Some(step) = step {
@@ -12,7 +12,7 @@ pub fn print_json_progress(step: Option<String>, progress: Option<(u64, u64)>) {
         message["current"] = current.into();
         message["total"] = total.into();
     }
-    println!("{message}");
+    eprintln!("{message}");
 }
 
 pub fn with_progress_bar<T>(

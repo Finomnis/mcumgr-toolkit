@@ -35,14 +35,14 @@ fn mcumgrctl(device: SimDevice, args: &[&str], stdin: &[u8]) -> Output {
 
 /// Runs `mcumgrctl` with `--json-progress` and returns the printed messages
 fn progress_messages(device: SimDevice, args: &[&str], stdin: &[u8]) -> Vec<Value> {
-    let output = mcumgrctl(
-        device,
-        &[&["--json", "--json-progress"], args].concat(),
-        stdin,
-    );
-    assert!(output.stderr.is_empty());
+    let output = mcumgrctl(device, &[&["--json-progress"], args].concat(), stdin);
+    assert!(output.stdout.is_empty());
 
-    String::from_utf8(output.stdout)
+    parse_messages(output.stderr)
+}
+
+fn parse_messages(stderr: Vec<u8>) -> Vec<Value> {
+    String::from_utf8(stderr)
         .unwrap()
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
@@ -110,6 +110,26 @@ fn fs_download() {
 
     assert_transfer_messages(&messages, data.len());
     assert_eq!(std::fs::read(local).unwrap(), data);
+}
+
+#[test]
+fn fs_download_to_stdout_is_not_mixed_with_progress() {
+    let data = vec![0x10; 3000];
+    let device = SimDevice::with_firmware();
+    device
+        .lock()
+        .fs
+        .files
+        .insert(REMOTE_FILE.into(), data.clone());
+
+    let output = mcumgrctl(
+        device,
+        &["--json-progress", "fs", "download", REMOTE_FILE, "-"],
+        &[],
+    );
+
+    assert_eq!(output.stdout, data);
+    assert_transfer_messages(&parse_messages(output.stderr), data.len());
 }
 
 #[test]
