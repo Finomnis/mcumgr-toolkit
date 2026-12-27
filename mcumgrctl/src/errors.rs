@@ -56,6 +56,10 @@ pub enum CliError {
     #[error("Failed to open UDP socket")]
     #[diagnostic(code(mcumgrctl::udp))]
     UdpOpenFailed(#[from] UdpError),
+    #[cfg(feature = "ethernet")]
+    #[error(transparent)]
+    #[diagnostic(transparent)]
+    EthernetOpenFailed(#[from] mcumgr_toolkit::transport::ethernet::EthernetError),
     #[error(transparent)]
     #[diagnostic(transparent)]
     CustomBackendError(Box<dyn miette::Diagnostic + Send + Sync>),
