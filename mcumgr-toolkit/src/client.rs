@@ -38,6 +38,9 @@ use crate::{
 #[cfg(feature = "ble")]
 use crate::transport::ble::{BleIdentifier, BleRuntimeError};
 
+#[cfg(feature = "ethernet")]
+use crate::transport::ethernet::{EthernetError, EthernetTransport, MacAddress};
+
 /// The default SMP frame size of Zephyr.
 ///
 /// Matches Zephyr default value of [MCUMGR_TRANSPORT_NETBUF_SIZE](https://github.com/zephyrproject-rtos/zephyr/blob/v4.2.1/subsys/mgmt/mcumgr/transport/Kconfig#L40).
@@ -566,6 +569,21 @@ impl MCUmgrClient {
             connection: Connection::new(transport),
             smp_frame_size: ZEPHYR_DEFAULT_SMP_FRAME_SIZE.into(),
         }
+    }
+
+    /// Creates an SMP client for a unicast Ethernet peer on the local link.
+    ///
+    /// The EtherType must match the one configured on the device.
+    #[cfg(feature = "ethernet")]
+    pub fn new_from_ethernet(
+        iface: &str,
+        mac: MacAddress,
+        ethertype: u16,
+        timeout: Duration,
+    ) -> Result<Self, EthernetError> {
+        Ok(Self::new_from_transport(EthernetTransport::new(
+            iface, mac, ethertype, timeout,
+        )?))
     }
 
     /// Creates a Zephyr MCUmgr SMP client based on a UDP socket.

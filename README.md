@@ -135,6 +135,33 @@ OS/Application Info:
 
 For more information, run `mcumgrctl --help`.
 
+### Raw Ethernet
+
+Build the CLI with `cargo build --release -p mcumgrctl --features ethernet` or
+install it with `cargo install mcumgrctl --features ethernet`. This feature is
+opt-in. It sends one SMP message per Ethernet frame on the local link, without
+IP configuration. Use the device's unicast MAC address and the same EtherType
+as its `CONFIG_MCUMGR_TRANSPORT_ETHERNET_ETHERTYPE` setting. The example uses
+the experimental EtherType `0x88B5` on a controlled test network.
+
+```sh
+mcumgrctl --ethernet 02:00:00:00:00:01 --iface eth0 --ethertype 0x88B5 os echo hello
+```
+
+In addition to the usual build dependencies, you need:
+
+- **Linux:** Install `libpcap-dev` on Debian/Ubuntu. Use the interface name
+  from `ip link`. The process needs `CAP_NET_RAW` to open the interface.
+- **macOS:** Use the system libpcap and an interface name such as `en0`.
+  The process needs read and write access to the BPF devices in `/dev`.
+- **Windows:** Install [Npcap](https://npcap.com/) and add the Npcap SDK's
+  `Lib\x64` directory to `LIB` for an x64 build. Make the Npcap DLLs available
+  at runtime by adding `%SystemRoot%\System32\Npcap` to the process's `PATH`.
+  Use the adapter name or GUID from `Get-NetAdapter`, e.g. `--iface "Ethernet 2"`.
+
+The maximum SMP message size includes the 8-byte SMP header and is limited
+to the smaller of the interface MTU and 1500 bytes.
+
 ### Autocomplete
 
 Shell autocomplete is provided through [`clap_complete::env`](https://docs.rs/clap_complete/latest/clap_complete/env/index.html).
@@ -153,6 +180,8 @@ cargo add mcumgr-toolkit
 - `ble`
   - Enable the BLE backend
   - Automatically enabled for `mcumgrctl` and Python API
+- `ethernet`
+  - Enable raw unicast Ethernet and `MCUmgrClient::new_from_ethernet`
 - `vendored-dbus` (on Linux)
   - Build `libdbus` from scratch instead of linking to the system's `libdbus`
 

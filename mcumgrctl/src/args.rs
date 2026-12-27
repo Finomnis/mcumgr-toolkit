@@ -6,9 +6,27 @@ use miette::IntoDiagnostic;
 #[cfg(feature = "ble")]
 use mcumgr_toolkit::transport::ble::BleIdentifier;
 
+#[cfg(feature = "ethernet")]
+use mcumgr_toolkit::transport::ethernet::MacAddress;
+
 use crate::groups::Group;
 
 const DEFAULT_SMP_UDP_PORT: u16 = 1337;
+
+#[cfg(feature = "ethernet")]
+fn parse_ethertype(value: &str) -> Result<u16, String> {
+    let parsed = match value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+    {
+        Some(hex) => u16::from_str_radix(hex, 16),
+        None => value.parse(),
+    };
+    match parsed {
+        Ok(value @ 0x0600..=0xffff) => Ok(value),
+        _ => Err("expected an EtherType in 0x0600..=0xffff (decimal or 0x-prefixed hex)".into()),
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SocketAddrs(pub Vec<std::net::SocketAddr>);
@@ -106,6 +124,21 @@ pub struct App<CustomBackendArgs: clap::Args> {
     #[arg(long, verbatim_doc_comment, group="transport", value_parser = parse_udp_addrs, value_name = "ADDR")]
     pub udp: Option<SocketAddrs>,
 
+    /// Use raw Ethernet to reach the given unicast MAC address
+    #[cfg(feature = "ethernet")]
+    #[arg(long, group = "transport", requires_all = ["iface", "ethertype"], value_name = "MAC")]
+    pub ethernet: Option<MacAddress>,
+
+    /// Local interface name or, on Windows, adapter name or GUID
+    #[cfg(feature = "ethernet")]
+    #[arg(long, requires = "ethernet", value_name = "IFACE")]
+    pub iface: Option<String>,
+
+    /// EtherType configured on the device (decimal or 0x-prefixed hex)
+    #[cfg(feature = "ethernet")]
+    #[arg(long, requires = "ethernet", value_parser = parse_ethertype, value_name = "VALUE")]
+    pub ethertype: Option<u16>,
+
     /// Use the given BLE device as backend
     ///
     /// Accepts an OS dependent BLE device identifier.
@@ -145,5 +178,50 @@ mod tests {
     #[test]
     fn check_cli() {
         App::<()>::command().debug_assert();
+    }
+
+    #[cfg(feature = "ethernet")]
+    #[test]
+    fn ethernet_arguments() {
+        let args = [
+            "test",
+            "--ethernet",
+            "02:00:00:00:00:01",
+            "--iface",
+            "eth0",
+            "--ethertype",
+            "0x88b5",
+        ];
+        let cli = App::<()>::try_parse_from(args).unwrap();
+        assert_eq!(cli.ethertype, Some(0x88b5));
+        assert_eq!(cli.iface.as_deref(), Some("eth0"));
+        assert!(App::<()>::try_parse_from(&args[..5]).is_err());
+        assert!(App::<()>::try_parse_from(args[..3].iter().chain(&args[5..])).is_err());
+        assert!(App::<()>::try_parse_from(["test", "--iface", "eth0"]).is_err());
+        assert!(App::<()>::try_parse_from(["test", "--ethertype", "0x88b5"]).is_err());
+        assert!(App::<()>::try_parse_from(args.into_iter().chain(["--udp", "127.0.0.1"])).is_err());
+        let help = App::<()>::command().render_long_help().to_string();
+        for flag in ["--ethernet", "--iface", "--ethertype"] {
+            assert!(help.contains(flag));
+        }
+    }
+
+    #[cfg(not(feature = "ethernet"))]
+    #[test]
+    fn no_ethernet_arguments_without_feature() {
+        let help = App::<()>::command().render_long_help().to_string();
+        for flag in ["--ethernet", "--iface", "--ethertype"] {
+            assert!(!help.contains(flag));
+        }
+    }
+
+    #[cfg(feature = "ethernet")]
+    #[test]
+    fn ethertype_range() {
+        assert_eq!(parse_ethertype("1536"), Ok(0x0600));
+        assert_eq!(parse_ethertype("0XFFFF"), Ok(0xffff));
+        for value in ["0x05ff", "65536", "0x", "invalid"] {
+            assert!(parse_ethertype(value).is_err());
+        }
     }
 }

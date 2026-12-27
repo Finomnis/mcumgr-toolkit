@@ -44,6 +44,24 @@ pub enum BackendInitResult {
     Connected(MCUmgrClient),
 }
 
+fn ethernet_init<T: clap::Args>(
+    #[allow(unused_variables)] args: &args::App<T>,
+) -> Result<Option<Client>, CliError> {
+    #[cfg(feature = "ethernet")]
+    if let (Some(mac), Some(iface), Some(ethertype)) =
+        (args.ethernet, args.iface.as_deref(), args.ethertype)
+    {
+        let client = MCUmgrClient::new_from_ethernet(
+            iface,
+            mac,
+            ethertype,
+            Duration::from_millis(args.common.timeout),
+        )?;
+        return Ok(Some(Client::new(client)));
+    }
+    Ok(None)
+}
+
 fn ble_init<T: clap::Args>(
     #[allow(unused_variables)] args: &args::App<T>,
     #[allow(unused_variables)] multiprogress: &MultiProgress,
@@ -190,6 +208,8 @@ fn cli_main_internal<T: clap::Args>(
             )
             .map_err(CliError::UdpOpenFailed)?,
         )
+    } else if let Some(client) = ethernet_init(&args)? {
+        client
     } else if let Some(init_result) = custom_backends(&args.custom_backends, &args.common)
         .map_err(|e| CliError::CustomBackendError(e.into()))?
     {

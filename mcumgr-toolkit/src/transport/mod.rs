@@ -22,6 +22,10 @@ pub mod ble;
 /// UDP based transport
 pub mod udp;
 
+/// Raw Ethernet transport for unicast SMP frames.
+#[cfg(feature = "ethernet")]
+pub mod ethernet;
+
 #[derive(Debug, PartialEq, Clone, Copy)]
 struct SmpHeader {
     ver: u8,

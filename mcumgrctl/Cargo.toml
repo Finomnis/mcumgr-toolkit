@@ -20,6 +20,9 @@ doc = false
 [features]
 default = ["ble"]
 
+# Support unicast Ethernet targets
+ethernet = ["mcumgr-toolkit/ethernet"]
+
 # Support BLE targets
 ble = ["mcumgr-toolkit/ble"]
 
