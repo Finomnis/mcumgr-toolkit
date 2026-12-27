@@ -52,6 +52,8 @@ futures = "0.3.34"
 uuid = "1.26.1"
 either = "1.15.0"
 dbus = "0.9.12"
+pcap = "2.5.0"
+netdev = { version = "0.48.1", default-features = false }
 
 [profile.release]
 strip = true

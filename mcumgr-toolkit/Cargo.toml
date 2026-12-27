@@ -12,6 +12,9 @@ repository.workspace = true
 keywords.workspace = true
 
 [features]
+# Enable raw Ethernet transport
+ethernet = ["dep:pcap", "dep:netdev"]
+
 # Enable the BLE backend
 ble = ["dep:btleplug", "dep:tokio", "dep:futures", "dep:uuid"]
 
@@ -22,6 +25,8 @@ vendored-dbus = ["ble", "dep:dbus", "dbus/vendored"]
 dbus = { workspace = true, optional = true }
 
 [dependencies]
+pcap = { workspace = true, optional = true }
+netdev = { workspace = true, optional = true }
 thiserror.workspace = true
 serialport = { workspace = true, features = ["usbportinfo-interface", "serde"] }
 miette.workspace = true
@@ -53,4 +58,4 @@ proptest = "1.11.0"
 tokio = { workspace = true, features = ["macros", "test-util"] }
 
 [package.metadata.docs.rs]
-features = ["ble"]
+features = ["ble", "ethernet"]
